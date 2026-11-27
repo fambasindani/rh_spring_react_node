@@ -1,0 +1,36 @@
+# Contexte de build = racine du dépôt (voir docker-compose.yml).
+.git
+.gitignore
+.gitattributes
+
+# Dépendances et artefacts (reconstruits dans l'image)
+**/node_modules
+**/dist
+**/target
+**/build
+**/.dart_tool
+
+# Secrets locaux : ne jamais embarquer le .env de développement
+**/.env
+**/.env.*
+!**/.env.example
+
+# Applications non conteneurisées
+mobile_app
+scanner-server
+Image app
+
+# Données et journaux locaux
+backend/uploads
+scanner-server/scans
+logs
+**/*.log
+
+# Divers
+*.docx
+*.rar
+*.zip
+*.7z
+**/.idea
+**/.vscode
+**/*.iml

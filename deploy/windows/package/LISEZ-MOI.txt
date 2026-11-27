@@ -1,0 +1,259 @@
+==============================================================
+  GS-RH - BACKEND
+  API RH de la DGRAD (Spring Boot / service Windows)
+  Installateur autonome - version 1.0
+==============================================================
+
+Ce dossier permet d'installer le backend GS-RH sur un serveur
+Windows, sans connexion Internet et sans installer d'autre logiciel
+que ceux listés ci-dessous. L'application est enregistrée comme
+service Windows : elle démarre automatiquement au boot et
+redémarre seule après un arrêt inattendu.
+
+--------------------------------------------------------------
+1. CONTENU DU DOSSIER
+--------------------------------------------------------------
+
+  Installer-GS-RH.cmd        Double-clic pour installer
+  Desinstaller-GS-RH.cmd     Double-clic pour désinstaller
+  installer.ps1              Script d'installation (lisible, modifiable)
+  uninstall.ps1              Script de désinstallation
+  app.jar                    L'application (ne pas modifier)
+  config\application-prod.properties   Configuration à remplir (option A)
+  tools\nssm\nssm.exe        Outil qui transforme le jar en service
+  uploads\images\            Photos (facultatif, voir section 9)
+  LISEZ-MOI.txt              Ce fichier
+
+A l'installation, nssm.exe est recopie dans
+C:\apps\gs-rh\tools\nssm\nssm.exe : c'est cette copie qui heberge le
+service. Le dossier livre ne sert plus apres l'installation et peut
+etre deplace ou supprime sans casser le service.
+
+--------------------------------------------------------------
+2. PRÉREQUIS (à vérifier AVANT l'installation)
+--------------------------------------------------------------
+
+  [ ] Java 21 installé (JDK ou JRE, Eclipse Adoptium recommandé)
+      Vérification : ouvrir une console et taper
+          java -version
+      La réponse doit commencer par 21.
+      ATTENTION : Java 17 ou Java 25 provoquent une erreur
+      "UnsupportedClassVersionError" au démarrage.
+
+  [ ] SQL Server installé et démarré, avec la base "bdid"
+      restaurée depuis la sauvegarde (.bak) de la machine source.
+      La base et le dossier uploads\ doivent provenir de la même
+      sauvegarde, sinon des photos seront manquantes.
+
+  [ ] Un compte SQL avec les droits sur la base (lecture/écriture).
+      Le compte "sa" fonctionne mais n'est pas recommandé.
+
+  [ ] Droits administrateur sur le serveur (l'installateur les
+      demande automatiquement via l'invite UAC).
+
+La connexion Internet n'est pas nécessaire.
+
+--------------------------------------------------------------
+3. INSTALLATION
+--------------------------------------------------------------
+
+  1) Copier ce dossier sur le serveur, par exemple dans
+     C:\Temp\GS-RH-Backend
+     (ne pas l'exécuter depuis une clé USB ou un partage réseau).
+
+  2) Double-cliquer sur  Installer-GS-RH.cmd
+     Accepter l'invite UAC "Windows PowerShell".
+
+  3) Configurer la base - DEUX FAÇONS, au choix.
+
+     A) VOUS REMPLISSEZ LE FICHIER (aucune question posée)
+
+        Fichier : config\application-prod.properties
+        Ouvrir avec le Bloc-notes, remplacer les CHANGER_MOI,
+        enregistrer, puis double-cliquer sur l'installateur.
+
+        En général une seule ligne est à remplir :
+
+          spring.datasource.password=CHANGER_MOI_MOT_DE_PASSE
+
+        Les autres valeurs par défaut conviennent à une installation
+        locale (SQL Server sur la même machine, base bdid, port 8083) :
+
+          spring.datasource.url       -> localhost:1433, base bdid
+          spring.datasource.username  -> sa
+          server.address              -> 0.0.0.0 (réseau) ou 127.0.0.1
+          server.port                 -> 8083
+          jwt.secret                  -> laisser VIDE (généré)
+
+        Si un CHANGER_MOI subsiste, l'installateur le signale et
+        propose à la place les questions de l'option B.
+
+     B) RÉPONDRE AUX QUESTIONS (console)
+
+        Une valeur par défaut est proposée entre crochets :
+        appuyer sur Entrée pour l'accepter.
+
+        Serveur SQL      [NOM-DU-SERVEUR]   hote, hote\INSTANCE ou hote,port
+        Base de données  [bdid]
+        Utilisateur SQL  [sa]
+        Mot de passe SQL (saisie masquée, rien ne s'affiche)
+        Port du service  [8083]            8083 doit être libre
+        Dossier          [C:\apps\gs-rh\backend]
+        Derrière IIS ?   [O/n]             O = écoute sur 127.0.0.1 seulement
+        Lancer ?         [O/n]
+
+  4) L'installateur effectue alors, dans l'ordre :
+        [1/7] création des dossiers
+        [2/7] copie de app.jar (et des photos, si présentes)
+        [3/7] écriture de config\application-prod.properties
+        [4/7] test de la connexion à SQL Server
+        [5/7] création du service Windows
+        [6/7] démarrage et attente du port
+        [7/7] test de l'API
+
+     Attendre environ 30 secondes. Le message final doit être :
+        "Installation terminee"
+
+Si le dossier d'installation contient déjà une configuration,
+la clé de sécurité JWT existante est conservée : les utilisateurs
+connectés ne sont pas déconnectés par une réinstallation.
+
+--------------------------------------------------------------
+4. VÉRIFICATION
+--------------------------------------------------------------
+
+Ouvrir une console (PowerShell) et taper :
+
+  Get-Service GS-RH-Backend
+      -> Status : Running, StartType : Automatic
+
+  Get-NetTCPConnection -LocalPort 8083 -State Listen
+      -> une ligne doit apparaître
+
+  Invoke-WebRequest http://127.0.0.1:8083/api/auth/login -Method POST `
+    -ContentType application/json -Body '{"email":"x","password":"y"}'
+
+      -> HTTP 400 ou 401 = API et base de données opérationnelles.
+         (Ce projet n'a pas de page /actuator/health : c'est normal
+          qu'elle renvoie 404.)
+
+--------------------------------------------------------------
+5. COMMANDES DU QUOTIDIEN
+--------------------------------------------------------------
+
+  Arrêter    : nssm stop GS-RH-Backend
+  Démarrer   : nssm start GS-RH-Backend
+  Redémarrer : nssm restart GS-RH-Backend
+  État       : nssm status GS-RH-Backend
+
+  (nssm.exe se trouve dans ce dossier, sous tools\nssm\ ; l'installation
+   en place une copie dans C:\apps\gs-rh\tools\nssm\nssm.exe, celle que
+   le service utilise reellement)
+
+  Suivre les logs en direct :
+    Get-Content C:\apps\gs-rh\backend\logs\backend.log -Wait -Tail 50
+
+  Fichiers de log :
+    logs\backend.log   journal applicatif (rotation 10 Mo, 30 fichiers)
+    logs\stdout.log    sortie standard du service
+    logs\stderr.log    erreurs du service (traces Java)
+
+  Redémarrer le service après une modification de configuration :
+    nssm restart GS-RH-Backend
+
+--------------------------------------------------------------
+6. MISE A JOUR DE L'APPLICATION
+--------------------------------------------------------------
+
+Remplacer uniquement le jar, sans réinstaller le service :
+
+  nssm stop GS-RH-Backend
+  Copy-Item C:\apps\gs-rh\backend\app.jar C:\apps\gs-rh\backend\app.jar.bak -Force
+  Copy-Item .\app.jar C:\apps\gs-rh\backend\app.jar -Force
+  nssm start GS-RH-Backend
+
+La configuration (config\) et les photos (uploads\) sont conservées.
+En cas de problème, remettre app.jar.bak à la place de app.jar.
+
+--------------------------------------------------------------
+7. DÉSINSTALLATION
+--------------------------------------------------------------
+
+  Double-cliquer sur  Desinstaller-GS-RH.cmd
+
+Le script arrête le service, le supprime, puis demande si le
+dossier d'installation doit être supprimé. Par défaut, il le
+CONSERVE (app.jar, configuration et photos restent en place).
+La base de données SQL Server n'est jamais modifiée.
+
+Mode silencieux (aucune question) :
+  powershell -ExecutionPolicy Bypass -File uninstall.ps1 -Silent
+  powershell -ExecutionPolicy Bypass -File uninstall.ps1 -Silent -RemoveFiles
+
+--------------------------------------------------------------
+8. DÉPANNAGE
+--------------------------------------------------------------
+
+Le service ne démarre pas :
+  -> Lire les 30 dernières lignes de logs\stderr.log et
+     logs\backend.log : la cause y est écrite.
+
+  "Port 8083 was already in use"
+     Un autre programme (ou une ancienne instance lancée à la main)
+     occupe le port. Identifier le processus :
+        Get-NetTCPConnection -LocalPort 8083 -State Listen
+        Get-Process -Id <PID>
+     puis l'arrêter, ou relancer l'installateur avec un autre port.
+
+  "UnsupportedClassVersionError"
+     Le service utilise un Java trop ancien. Vérifier le chemin de
+     java.exe dans :
+        Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Services\GS-RH-Backend\Parameters
+
+  "Login failed for user ..."
+     Identifiants SQL incorrects ou compte désactivé. Corriger
+     config\application-prod.properties puis :
+        nssm restart GS-RH-Backend
+
+  La connexion SQL fonctionne mais l'application renvoie 500 :
+     Vérifier que la base "bdid" est restaurée et que le schéma
+     correspond à la version de l'application.
+
+  Le navigateur affiche "Failed to fetch" :
+     Le frontend n'atteint pas l'API : vérifier le port, le
+     pare-feu, et le reverse proxy (IIS/Apache) s'il est utilisé.
+
+  Accès depuis un autre poste du réseau :
+     Si "Derrière IIS" a été répondu O, le service n'écoute que
+     sur 127.0.0.1 (volontaire). Pour un accès direct, relancer
+     l'installateur en répondant "n", puis ouvrir le port :
+        New-NetFirewallRule -DisplayName "GS-RH Backend (TCP 8083)" `
+          -Direction Inbound -Protocol TCP -LocalPort 8083 `
+          -Action Allow -Profile Domain,Private
+
+--------------------------------------------------------------
+9. SÉCURITÉ ET SAUVEGARDE
+--------------------------------------------------------------
+
+  - config\application-prod.properties contient le mot de passe
+    SQL en clair. L'installateur restreint son accès aux
+    administrateurs et à SYSTEM ; ne le copiez pas dans un
+    partage réseau.
+
+  - Le dossier uploads\ contient les photos des agents. Il doit
+    être sauvegardé en même temps que la base de données :
+    les noms de fichiers sont référencés en base.
+
+  - La clé JWT est propre à chaque installation. La conserver
+    permet de ne pas déconnecter les utilisateurs lors d'une
+    réinstallation ; la régénérer invalide tous les jetons.
+
+  - Sauvegarde type, à planifier :
+        BACKUP DATABASE bdid TO DISK = 'D:\backup\bdid.bak' WITH INIT;
+        + copie du dossier uploads\
+
+--------------------------------------------------------------
+  DGRAD / DANTIC
+  En cas de blocage : joindre %TEMP%\GS-RH-install.log
+  (ou %TEMP%\GS-RH-uninstall.log) au message.
+--------------------------------------------------------------

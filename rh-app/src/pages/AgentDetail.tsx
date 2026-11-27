@@ -16,7 +16,6 @@ import {
     FaHistory, FaIdCard
 } from 'react-icons/fa';
 import { format } from 'date-fns';
-import api from '../types/api';
 import { BACKEND_BASE_URL } from '../config/constants';
 import { affiliationService } from '../services/affiliation.service';
 import { documentService } from '../services/document.service';
@@ -37,7 +36,7 @@ import DependantModal from '../components/modal/DependantModal';
 import type { AffiliationDto, AffiliationPayload } from '../components/modal/DependantModal';
 import EtudeModal from '../components/modal/EtudeModal';
 
-const BACKEND_URL = api.defaults.baseURL?.replace(/\/api$/, '') || 'http://localhost:8083';
+
 type ModalType = 'dependant' | 'document' | 'affectation' | 'promotion' | 'etude' | null;
 
 // Composants d'affichage
@@ -325,7 +324,7 @@ const handleSaveEtude = async (data: EtudePayload & { id?: number }) => {
                                     <h3 className="font-semibold text-gray-800 flex items-center"><FaEye className="mr-2 text-purple-600" /> Photo</h3>
                                 </div>
                                 <div className="p-6 flex justify-center">
-                                    <img src={`${BACKEND_URL}${agent.photo}`} alt="Agent" className="w-48 h-48 object-cover rounded-lg border-2 border-gray-200 shadow-md" />
+                                    <img src={`${BACKEND_BASE_URL}${agent.photo}`} alt="Agent" className="w-48 h-48 object-cover rounded-lg border-2 border-gray-200 shadow-md" />
                                 </div>
                             </div>
                         )}
@@ -408,7 +407,7 @@ const handleSaveEtude = async (data: EtudePayload & { id?: number }) => {
                                             <p className="font-medium text-gray-900">{doc.intitule}</p>
                                         </div>
                                         <div className="flex items-center space-x-2">
-                                            <a href={`${BACKEND_URL}${doc.cheminFichier}`} target="_blank" rel="noreferrer" className="text-primary-600 hover:text-primary-800">
+                                            <a href={`${BACKEND_BASE_URL}${doc.cheminFichier}`} target="_blank" rel="noreferrer" className="text-primary-600 hover:text-primary-800">
                                                 <FaDownload />
                                             </a>
                                             <Button size="sm" variant="ghost" onClick={() => confirmDelete('document', doc.id, doc.intitule)} icon={<FaTrash className="text-red-500" />}>

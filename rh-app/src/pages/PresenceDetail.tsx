@@ -7,6 +7,7 @@ import Button from '../components/Button';
 import Toast from '../components/Toast';
 import { FaArrowLeft, FaClock, FaMapMarkerAlt, FaUser, FaMobileAlt, FaCalendarAlt } from 'react-icons/fa';
 import { TableSkeleton } from '../components/ui/Skeleton';
+import { BACKEND_BASE_URL } from '../config/constants';
 
 const PresenceDetail: React.FC = () => {
   const { agentId } = useParams<{ agentId: string }>();
@@ -192,7 +193,7 @@ const PresenceDetail: React.FC = () => {
                 <div className="flex flex-col items-center">
                   <span className="text-sm text-gray-500 mb-2">Photo</span>
                   <img
-                    src={`http://localhost:8083${presence.pointageArrivee.photoPath}`}
+                    src={`${BACKEND_BASE_URL}${presence.pointageArrivee.photoPath}`}
                     alt="Photo pointage arrivée"
                     className="w-40 h-40 object-cover rounded-xl border"
                   />
@@ -245,7 +246,7 @@ const PresenceDetail: React.FC = () => {
                 <div className="flex flex-col items-center">
                   <span className="text-sm text-gray-500 mb-2">Photo</span>
                   <img
-                    src={`http://localhost:8083${presence.pointageDepart.photoPath}`}
+                    src={`${BACKEND_BASE_URL}${presence.pointageDepart.photoPath}`}
                     alt="Photo pointage départ"
                     className="w-40 h-40 object-cover rounded-xl border"
                   />

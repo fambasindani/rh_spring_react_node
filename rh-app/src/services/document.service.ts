@@ -1,5 +1,6 @@
 // src/services/document.service.ts
 import api from '../types/api';
+import { BACKEND_BASE_URL } from '../config/constants';
 import type { DocumentPayload } from '../components/modal/DocumentModal';
 
 export interface DocumentResponse {
@@ -98,11 +99,5 @@ export const documentService = {
   /**
    * Génère l'URL d'accès au fichier
    */
-  getFileUrl: (cheminFichier: string): string => {
-    const baseUrl =
-      api.defaults.baseURL?.replace(/\/api$/, '') ||
-      'http://localhost:8083';
-
-    return `${baseUrl}${cheminFichier}`;
-  },
+  getFileUrl: (cheminFichier: string): string => `${BACKEND_BASE_URL}${cheminFichier}`,
 };

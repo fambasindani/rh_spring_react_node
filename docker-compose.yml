@@ -1,0 +1,111 @@
+# ---------------------------------------------------------------------------
+# GS-RH — pile de production (nginx + Spring Boot)
+# La base SQL Server reste externe (hôte Windows ou serveur dédié).
+#
+# Démarrage :  docker compose up -d --build
+# Journaux   :  docker compose logs -f backend
+# Arrêt      :  docker compose down
+# ---------------------------------------------------------------------------
+name: gs-rh
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.backend
+    image: gs-rh/backend:${APP_VERSION:-latest}
+    container_name: gs-rh-backend
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+    environment:
+      # --- Base de données (SQL Server externe) ---
+      SPRING_DATASOURCE_URL: ${DB_URL}
+      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+      # --- JPA ---
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${DDL_AUTO:-update}
+      SPRING_JPA_OPEN_IN_VIEW: "false"
+      SPRING_JPA_SHOW_SQL: "false"
+
+      # --- Sécurité ---
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+
+      # --- Fichiers ---
+      FILE_UPLOAD_DIR: /app/uploads
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 15MB
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 15MB
+
+      # --- Divers ---
+      SERVER_PORT: "8083"
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      TZ: ${TZ:-Africa/Kinshasa}
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx1024m -Dfile.encoding=UTF-8}
+
+    volumes:
+      # Photos des agents + pièces jointes : volume nommé, conservé entre les déploiements
+      - uploads_data:/app/uploads
+
+    # Le backend n'est pas exposé sur l'hôte : seul nginx y accède
+    expose:
+      - "8083"
+
+    extra_hosts:
+      # Permet d'atteindre un SQL Server installé sur l'hôte via host.docker.internal
+      - "host.docker.internal:host-gateway"
+
+    networks:
+      - gs-rh
+
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 3 bash -c '</dev/tcp/127.0.0.1/8083' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/docker/Dockerfile.frontend
+      args:
+        # "same-origin" : l'application appelle /api sur le même hôte (recommandé).
+        # Mettre une URL absolue seulement si le backend est sur un autre domaine.
+        VITE_BACKEND_URL: ${PUBLIC_ORIGIN:-same-origin}
+        VITE_SCANNER_URL: ${VITE_SCANNER_URL:-http://localhost:3001}
+    image: gs-rh/frontend:${APP_VERSION:-latest}
+    container_name: gs-rh-frontend
+    restart: unless-stopped
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    ports:
+      - "${HTTP_BIND:-0.0.0.0}:${HTTP_PORT:-8080}:80"
+
+    networks:
+      - gs-rh
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  uploads_data:
+    name: gs-rh-uploads
+
+networks:
+  gs-rh:
+    name: gs-rh-net

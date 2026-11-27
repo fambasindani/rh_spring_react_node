@@ -1,0 +1,13 @@
+# ---------------------------------------------------------------------------
+# Surcouche HTTPS. Utilisation :
+#   docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+# Placez fullchain.pem et privkey.pem dans ./certs
+# ---------------------------------------------------------------------------
+services:
+  frontend:
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/docker/nginx-tls.conf:/etc/nginx/conf.d/gs-rh.conf:ro
+      - ./certs:/etc/nginx/certs:ro

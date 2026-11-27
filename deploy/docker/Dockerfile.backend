@@ -1,0 +1,36 @@
+# syntax=docker/dockerfile:1.7
+# ---------------------------------------------------------------------------
+# Backend Spring Boot (Java 21) — image de production
+# Contexte de build : racine du dépôt (voir docker-compose.yml)
+# ---------------------------------------------------------------------------
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /build
+
+COPY backend/ ./
+
+# Le cache BuildKit conserve ~/.m2 entre les builds : les dépendances ne sont
+# retéléchargées que si le pom.xml change.
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn -B -q clean package -DskipTests
+
+# ---------------------------------------------------------------------------
+FROM eclipse-temurin:21-jre-jammy
+
+# Utilisateur non privilégié + dossier des photos/uploads
+RUN groupadd --system spring \
+ && useradd --system --gid spring --home-dir /app spring \
+ && mkdir -p /app/uploads/images \
+ && chown -R spring:spring /app
+
+WORKDIR /app
+
+COPY --from=build --chown=spring:spring /build/target/*.jar /app/app.jar
+
+USER spring
+EXPOSE 8083
+
+ENV JAVA_OPTS="-Xms256m -Xmx1024m -Dfile.encoding=UTF-8"
+
+# La configuration (BDD, JWT, uploads) est fournie par variables d'environnement
+# dans docker-compose.yml : aucune propriété n'est figée dans l'image.
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

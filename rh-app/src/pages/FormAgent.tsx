@@ -16,16 +16,13 @@ import { directionService} from '../services/direction.service';
 import type { Direction } from '../services/direction.service';
 import { agentService } from '../services/agents.service';
 import { AxiosError } from 'axios';
-import api from '../types/api';
+import { BACKEND_BASE_URL } from '../config/constants';
 import {  useNavigate } from 'react-router-dom';
 import { FormAgentSkeleton } from '../components/ui/Skeleton';
 
 
 
 
-
-// URL de base du backend (sans /api)
-const BACKEND_URL = api.defaults.baseURL?.replace(/\/api$/, '') || 'http://localhost:8083';
 
 // Types internes
 interface Dependant {
@@ -336,7 +333,7 @@ const FormAgent: React.FC<FormAgentProps> = ({ initialValues, onSuccess, isOwnPr
       return URL.createObjectURL(formData.photo);
     }
     if (initialValues?.photo) {
-      return `${BACKEND_URL}${initialValues.photo}`;
+      return `${BACKEND_BASE_URL}${initialValues.photo}`;
     }
     return undefined;
   }, [formData.photo, initialValues?.photo]);

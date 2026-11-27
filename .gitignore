@@ -15,6 +15,9 @@ build/
 **/.env
 backend/src/main/resources/application.properties
 
+# Paquet de deploiement local (contient app.jar, uploads et le mot de passe SQL)
+app/
+
 # Uploads / fichiers générés
 backend/uploads/
 scanner-server/scans/
@@ -30,6 +33,12 @@ scanner-server/scans/
 # Logs
 *.log
 logs/
+
+# Certificats TLS (clés privées) — jamais versionnés
+certs/
+*.pem
+*.key
+*.pfx
 
 # OS
 .DS_Store

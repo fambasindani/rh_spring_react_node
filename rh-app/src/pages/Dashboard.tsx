@@ -4,7 +4,7 @@ import { statisticsService } from '../services/statistics.service';
 import type { DashboardStatistics } from '../types/dashboard';
 import { agentService } from '../services/agents.service';
 import type { Agent } from '../types/agent';
-import api from '../types/api';
+import { BACKEND_BASE_URL } from '../config/constants';
 import { DashboardSkeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../hooks/useAuth';
 import { gradeService } from '../services/grades.service';
@@ -30,8 +30,6 @@ import {
   InboxIcon,
 } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
-
-const BACKEND_URL = api.defaults.baseURL?.replace(/\/api$/, '') || 'http://localhost:8083';
 
 // Animations fluides
 const containerVariants = {
@@ -164,7 +162,7 @@ const Dashboard: React.FC = () => {
 
   const getPhotoUrl = (photoPath: string | undefined): string | undefined => {
     if (!photoPath) return undefined;
-    return photoPath.startsWith('http') ? photoPath : `${BACKEND_URL}${photoPath}`;
+    return photoPath.startsWith('http') ? photoPath : `${BACKEND_BASE_URL}${photoPath}`;
   };
 
   return (
